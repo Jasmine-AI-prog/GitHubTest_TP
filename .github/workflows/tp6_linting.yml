@@ -1,4 +1,3 @@
-# NOM DU ROBOT : TP6 - Linting et Qualit√©
 name: TP6 - Lint and Quality
 
 on: [push, pull_request]
@@ -8,31 +7,23 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-      - name: Ì≥• R√©cup√©rer le code
+      - name: Recuperer le code
         uses: actions/checkout@v4
       
-      - name: Ì∞ç Setup Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       
-      - name: Ì≥¶ Installer les linters
+      - name: Installer les linters
         run: |
           pip install flake8 black
       
-      - name: Ì¥ç V√©rifier avec Flake8 (PEP8)
+      - name: Verifier avec Flake8 (PEP8)
         run: |
-          flake8 app/ tests/ \
-            --max-line-length=100 \
-            --count \
-            --statistics
-        # --max-line-length : Autorise 100 caract√®res par ligne
-        # --count : Compte les erreurs
-        # --statistics : Affiche les stats
+          flake8 app/ tests/ --max-line-length=100 --count --statistics
       
-      - name: ‚ú® V√©rifier le formatage Black
+      - name: Verifier le formatage Black
         run: |
           black --check app/ tests/ --diff
-        # --diff : Montre ce qui serait chang√©
         continue-on-error: true
-        # Continue m√™me si Black trouve des erreurs
