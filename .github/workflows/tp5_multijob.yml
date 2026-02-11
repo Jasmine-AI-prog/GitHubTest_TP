@@ -1,0 +1,79 @@
+name: TP5 - Python Multi-Job CI
+
+on: [push]
+
+jobs:
+  # ÌøóÔ∏è JOB 1 : BUILD
+  build:
+    name: ÌøóÔ∏è Build - Installation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Ì≥• Checkout
+        uses: actions/checkout@v4
+      
+      - name: Ì∞ç Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Ì≥¶ Install dependencies
+        run: |
+          pip install -r requirements.txt
+          echo "‚úÖ Build termin√© avec succ√®s"
+      
+      # On sauvegarde ce qu'on a install√© pour les autres jobs
+      - name: Ì≤æ Cache dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+
+  # Ì∑™ JOB 2 : TESTS (d√©pend de BUILD)
+  tests:
+    name: Ì∑™ Tests - Pytest
+    needs: build  # ‚ö†Ô∏è Ne d√©marre que si BUILD est r√©ussi
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Ì∞ç Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Ì≥¶ Install
+        run: pip install -r requirements.txt
+      
+      - name: Ì∑™ Run tests
+        run: |
+          pytest tests/ -v --maxfail=1 --disable-warnings
+          echo "‚úÖ Tous les tests sont pass√©s!"
+
+  # ‚ú® JOB 3 : QUALITY (d√©pend de TESTS)
+  quality:
+    name: ‚ú® Qualit√© - Linting
+    needs: tests  # ‚ö†Ô∏è Ne d√©marre que si TESTS est r√©ussi
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Ì∞ç Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: Ì≥¶ Install linters
+        run: pip install flake8 black
+      
+      - name: Ì¥ç Flake8
+        run: |
+          flake8 app/ tests/ --statistics
+          echo "‚úÖ Code PEP8 valide"
+      
+      - name: ‚ú® Black
+        run: |
+          black --check app/ tests/
+          echo "‚úÖ Formatage Black valide"

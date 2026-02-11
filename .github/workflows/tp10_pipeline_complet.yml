@@ -1,0 +1,175 @@
+# íº€ PIPELINE CI/CD COMPLET - TP10
+name: TP10 - Python CI/CD Pipeline
+
+# DÃ‰MARRER Ã€ CHAQUE PUSH
+on: [push]
+
+jobs:
+  # ============================================
+  # JOB 1 : BUILD - Installation
+  # ============================================
+  build:
+    name: í¿—ï¸ 1. BUILD
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: ï¿½ï¿½ Checkout
+        uses: actions/checkout@v4
+      
+      - name: í° Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'  # Met en cache pour aller plus vite
+      
+      - name: í³¦ Install dependencies
+        run: |
+          pip install -r requirements.txt
+          echo "âœ… BUILD TERMINÃ‰"
+      
+      - name: í²¾ Save pip cache
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+
+  # ============================================
+  # JOB 2 : QUALITY - Linting et Formatage
+  # ============================================
+  quality:
+    name: âœ¨ 2. QUALITY
+    needs: build
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: í° Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: í³¦ Install linters
+        run: |
+          pip install flake8 black
+      
+      - name: í´ Flake8 (PEP8)
+        run: |
+          echo "í´ VÃ‰RIFICATION FLAKE8..."
+          flake8 app/ tests/ \
+            --max-line-length=100 \
+            --count \
+            --statistics \
+            --show-source
+      
+      - name: âœ¨ Black (Formatage)
+        run: |
+          echo "âœ¨ VÃ‰RIFICATION BLACK..."
+          black --check app/ tests/ --diff
+      
+      - name: âœ… Quality Gate
+        run: echo "âœ… QUALITÃ‰ VALIDÃ‰E"
+
+  # ============================================
+  # JOB 3 : TESTS - Pytest avec rapports
+  # ============================================
+  tests:
+    name: í·ª 3. TESTS
+    needs: quality
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: í° Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      
+      - name: í³¦ Install test tools
+        run: |
+          pip install pytest pytest-cov pytest-html
+          pip install -r requirements.txt
+      
+      - name: ï¿½ï¿½ Run tests with coverage
+        run: |
+          echo "í·ª EXÃ‰CUTION DES TESTS..."
+          pytest \
+            --cov=app \
+            --cov-report=xml:coverage.xml \
+            --cov-report=html:htmlcov \
+            --html=report.html \
+            --self-contained-html \
+            -v
+      
+      - name: í³Š Coverage report
+        run: |
+          echo "í³Š RAPPORT DE COUVERTURE :"
+          python -c "
+import xml.etree.ElementTree as ET
+tree = ET.parse('coverage.xml')
+root = tree.getroot()
+coverage = float(root.attrib['line-rate']) * 100
+print(f'âœ… Couverture de code: {coverage:.2f}%')
+          "
+      
+      - name: í³¤ Upload test reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: tp10-test-reports
+          path: |
+            coverage.xml
+            report.html
+            htmlcov/
+      
+      - name: âœ… Tests Gate
+        run: echo "âœ… TESTS VALIDÃ‰S"
+
+  # ============================================
+  # JOB 4 : DEPLOY - Mise en production
+  # ============================================
+  deploy:
+    name: íº€ 4. DEPLOY
+    needs: tests
+    runs-on: ubuntu-latest
+    if: success() && github.ref == 'refs/heads/main'
+    
+    # VARIABLES D'ENVIRONNEMENT SECURISÃ‰ES
+    env:
+      APP_ENV: production
+      DB_URL: ${{ secrets.DB_URL }}
+      API_KEY: ${{ secrets.API_KEY }}
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: í´’ VÃ©rification sÃ©curitÃ©
+        run: |
+          echo "í´’ VÃ©rification des secrets..."
+          echo "APP_ENV = $APP_ENV"
+          echo "DB_URL dÃ©finie (masquÃ©e)"
+          echo "API_KEY dÃ©finie (masquÃ©e)"
+      
+      - name: íº€ Deploy to Render
+        run: |
+          echo "íº€ DÃ‰PLOIEMENT EN COURS..."
+          echo "í¼ Environnement: $APP_ENV"
+          
+          # SIMULATION (remplacer par vrai hook)
+          if [ -n "${{ secrets.DEPLOY_HOOK }}" ]; then
+            curl -X POST ${{ secrets.DEPLOY_HOOK }}
+            echo "âœ… DÃ©ploiement rÃ©el effectuÃ©"
+          else
+            echo "âš ï¸ Mode simulation - Pas de DEPLOY_HOOK"
+            echo "curl -X POST https://api.render.com/deploy/simulated"
+          fi
+      
+      - name: âœ… Pipeline complet
+        run: |
+          echo "ï¿½ï¿½í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰"
+          echo "âœ… PIPELINE CI/CD COMPLET"
+          echo "í¿—ï¸ BUILD     : TERMINÃ‰"
+          echo "âœ¨ QUALITY   : TERMINÃ‰"
+          echo "í·ª TESTS     : TERMINÃ‰"
+          echo "íº€ DEPLOY    : TERMINÃ‰"
+          echo "í¾‰í¾‰ï¿½ï¿½í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰í¾‰"
